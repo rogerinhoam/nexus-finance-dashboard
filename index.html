@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NExuS Finance Dashboard</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- ApexCharts.js for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @keyframes slide-in {
+            from { transform: translateY(-30px) scale(0.95); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            color: #e6edf3;
+            overflow: hidden;
+            background: linear-gradient(-45deg, #0d1117, #161b22, #0d1117, #1f2937);
+            background-size: 400% 400%;
+            animation: gradient-animation 25s ease infinite;
+        }
+        .neon-shadow-cyan {
+            box-shadow: 0 0 5px rgba(6, 182, 212, 0.8), 0 0 10px rgba(6, 182, 212, 0.6), 0 0 20px rgba(6, 182, 212, 0.4), inset 0 0 3px rgba(107, 229, 255, 0.5);
+        }
+        .neon-shadow-magenta {
+            box-shadow: 0 0 5px rgba(217, 70, 239, 0.8), 0 0 10px rgba(217, 70, 239, 0.6), 0 0 20px rgba(217, 70, 239, 0.4), inset 0 0 3px rgba(240, 150, 255, 0.5);
+        }
+        .neon-text-cyan {
+            color: #e0f2fe;
+            text-shadow: 0 0 4px #67e8f9, 0 0 8px #22d3ee, 0 0 15px #06b6d4;
+        }
+        .neon-text-magenta {
+            color: #faf5ff;
+            text-shadow: 0 0 4px #f0abfc, 0 0 8px #e879f9, 0 0 15px #d946ef;
+        }
+        
+        .glassmorphism {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease-in-out;
+        }
+        .glassmorphism:hover {
+            border-color: rgba(6, 182, 212, 0.3);
+        }
+        .sidebar-icon {
+            transition: all 0.3s ease;
+            color: #9ca3af;
+        }
+        .nav-item.active .sidebar-icon {
+            color: #06b6d4;
+            transform: scale(1.15);
+            filter: drop-shadow(0 0 10px #06b6d4);
+        }
+        .nav-item:not(.active):hover .sidebar-icon {
+            color: #e5e7eb;
+            transform: scale(1.1);
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #06b6d4; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0891b2; }
+        
+        .progress-bar {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #d946ef, #06b6d4);
+            border-radius: 9999px;
+            transition: width 0.5s ease-in-out;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            color: white;
+            z-index: 100;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .toast.success { background-color: #22c55e; }
+        .toast.error { background-color: #ef4444; }
+
+        .modal {
+            display: flex;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s;
+        }
+        .modal.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            animation: slide-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        
+        button {
+            transition: transform 0.1s ease, background-color 0.2s ease;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+        .card-hover-effect:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- =================================================================== -->
+    <!--                             LOGIN & SIGNUP                          -->
+    <!-- =================================================================== -->
+    <div id="auth-container">
+        <div id="login-page" class="flex items-center justify-center min-h-screen">
+            <div class="w-full max-w-md p-8 space-y-8 glassmorphism rounded-2xl neon-shadow-cyan">
+                <h2 class="mt-6 text-center text-4xl font-extrabold neon-text-cyan">NExuS</h2>
+                <p class="mt-2 text-center text-sm text-gray-400">Faça login para acessar seu painel financeiro</p>
+                <div id="signup-success-message" class="hidden text-center bg-green-500/20 text-green-400 p-3 rounded-md text-sm"></div>
+                <form id="login-form" class="mt-8 space-y-6">
+                    <input id="email" name="email" type="email" required class="appearance-none relative block w-full px-3 py-3 border border-gray-600 bg-gray-800 placeholder-gray-500 text-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 sm:text-sm" placeholder="Endereço de e-mail">
+                    <input id="password" name="password" type="password" required class="appearance-none relative block w-full px-3 py-3 border border-gray-600 bg-gray-800 placeholder-gray-500 text-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 sm:text-sm" placeholder="Senha">
+                    <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-cyan-600 hover:bg-cyan-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500 focus:ring-offset-gray-900">Entrar</button>
+                </form>
+                <p id="auth-error" class="text-center text-sm text-red-500 mt-2"></p>
+                <div id="demo-login-box" class="hidden pt-4 border-t border-gray-700/70 space-y-3">
+                    <p class="text-xs text-center text-cyan-300">Modo Demonstração ativo: sem necessidade de backend.</p>
+                    <button type="button" id="enter-demo-btn" class="w-full py-3 px-4 rounded-md text-sm font-semibold text-white bg-fuchsia-600 hover:bg-fuchsia-700 neon-shadow-magenta">Entrar no Modo Demonstração</button>
+                </div>
+                <p class="text-sm text-center text-gray-400">Não tem uma conta? <a href="#" id="show-signup" class="font-medium neon-text-magenta hover:text-fuchsia-400">Cadastre-se</a></p>
+            </div>
+        </div>
+        <div id="signup-page" class="hidden items-center justify-center min-h-screen">
+            <div class="w-full max-w-md p-8 space-y-8 glassmorphism rounded-2xl neon-shadow-magenta">
+                <h2 class="mt-6 text-center text-3xl font-extrabold neon-text-magenta">Criar Conta NExuS</h2>
+                <form id="signup-form" class="mt-8 space-y-6">
+                    <input id="signup-email" name="email" type="email" required class="appearance-none relative block w-full px-3 py-3 border border-gray-600 bg-gray-800 placeholder-gray-500 text-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-fuchsia-500 focus:border-fuchsia-500 sm:text-sm" placeholder="Seu melhor e-mail">
+                    <input id="signup-password" name="password" type="password" required class="appearance-none relative block w-full px-3 py-3 border border-gray-600 bg-gray-800 placeholder-gray-500 text-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-fuchsia-500 focus:border-fuchsia-500 sm:text-sm" placeholder="Crie uma senha forte">
+                    <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-fuchsia-600 hover:bg-fuchsia-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-fuchsia-500 focus:ring-offset-gray-900">Cadastrar</button>
+                </form>
+                <p class="text-sm text-center text-gray-400">Já tem uma conta? <a href="#" id="show-login" class="font-medium neon-text-cyan hover:text-cyan-400">Faça Login</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!--                         DASHBOARD PRINCIPAL                         -->
+    <!-- =================================================================== -->
+    <div id="dashboard-page" class="hidden">
+        <div class="flex h-screen">
+            <!-- Sidebar -->
+            <nav class="w-20 bg-gray-900/50 p-4 flex flex-col items-center justify-between">
+                <div>
+                    <div class="neon-text-cyan font-bold text-3xl mb-12">NX</div>
+                    <div class="flex flex-col space-y-7">
+                        <button data-tab="dashboard" class="nav-item active" id="nav-dashboard" title="Dashboard"><svg class="sidebar-icon h-7 w-7 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></button>
+                        <button data-tab="transactions" class="nav-item" id="nav-transactions" title="Transações"><svg class="sidebar-icon h-7 w-7 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></button>
+                        <button data-tab="recurring" class="nav-item" id="nav-recurring" title="Recorrentes"><svg class="sidebar-icon h-7 w-7 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.2 2.8l2.3 2.3-2.3 2.3"/><path d="M6.8 21.2l-2.3-2.3 2.3-2.3"/><path d="M19.5 5.1a9 9 0 0 0-12.6-2.5M4.5 18.9a9 9 0 0 0 12.6 2.5"/></svg></button>
+                        <button data-tab="cards" class="nav-item" id="nav-cards" title="Cartões"><svg class="sidebar-icon h-7 w-7 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></button>
+                        <button data-tab="goals" class="nav-item" id="nav-goals" title="Metas"><svg class="sidebar-icon h-7 w-7 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg></button>
+                        <button data-tab="reports" class="nav-item" id="nav-reports" title="Relatórios"><svg class="sidebar-icon h-7 w-7 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 2v6h6V2h-6zM2.5 16v6h6v-6h-6zM15.5 2v6h6V2h-6zM15.5 16v6h6v-6h-6z"/></svg></button>
+                        <button data-tab="settings" class="nav-item" id="nav-settings" title="Configurações"><svg class="sidebar-icon h-7 w-7 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 0 2l-.15.08a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1 0-2l.15-.08a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                    </div>
+                </div>
+                <button id="logout-button" class="p-2 rounded-lg" title="Sair"><svg class="sidebar-icon h-7 w-7 text-red-500 hover:text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></button>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+                <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-8 gap-4">
+                    <div>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <h1 id="main-header" class="text-3xl font-bold text-white">Dashboard</h1>
+                            <span id="demo-badge" class="hidden px-3 py-1 text-xs font-semibold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Modo Demonstração (localStorage)</span>
+                        </div>
+                        <p id="main-subheader" class="text-gray-400">Bem-vindo(a) de volta!</p>
+                    </div>
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <button id="reset-demo-btn" class="hidden px-3 py-2 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-fuchsia-300 border border-fuchsia-500/40 transition-colors" title="Restaurar dados fictícios de demonstração">Restaurar Demo</button>
+                        <button id="fullscreen-btn" class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition-colors" title="Tela Cheia">
+                            <svg id="fullscreen-icon-open" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 1v4m0 0h-4m4 0l-5-5" /></svg>
+                            <svg id="fullscreen-icon-close" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l-5 5m0 0v-4m0 4h4m11-11l-5 5m0 0V4m0 4h-4m-4 11l5-5m0 0v4m0-4h4" /></svg>
+                        </button>
+                        <select id="month-filter" class="bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"></select>
+                        <button id="add-transaction-btn" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-2 px-4 rounded-lg neon-shadow-cyan transition-transform transform hover:scale-105">+ Nova Transação</button>
+                    </div>
+                </div>
+
+                <!-- Content Area -->
+                <div id="content-area">
+                    <div id="dashboard-content" class="tab-content">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                            <div class="glassmorphism p-6 rounded-xl border-l-4 border-green-500 card-hover-effect"><h3 id="label-total-income" class="text-gray-400 text-sm">Receita Total</h3><p id="total-income" class="text-2xl font-bold text-green-400">R$ 0,00</p></div>
+                            <div class="glassmorphism p-6 rounded-xl border-l-4 border-red-500 card-hover-effect"><h3 id="label-total-expense" class="text-gray-400 text-sm">Despesa Total</h3><p id="total-expense" class="text-2xl font-bold text-red-400">R$ 0,00</p></div>
+                            <div class="glassmorphism p-6 rounded-xl border-l-4 border-cyan-500 card-hover-effect"><h3 id="label-current-balance" class="text-gray-400 text-sm">Saldo Atual</h3><p id="current-balance" class="text-2xl font-bold text-cyan-400">R$ 0,00</p></div>
+                            <div class="glassmorphism p-6 rounded-xl border-l-4 border-fuchsia-500 card-hover-effect"><h3 id="label-total-in-goals" class="text-gray-400 text-sm">Total Guardado em Metas</h3><p id="total-in-goals" class="text-2xl font-bold text-fuchsia-400">R$ 0,00</p></div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="glassmorphism p-6 rounded-xl"><h3 id="label-expense-chart" class="font-semibold text-white mb-4">Despesas por Categoria</h3><div id="expense-chart"></div></div>
+                            <div class="glassmorphism p-6 rounded-xl"><h3 id="label-income-expense-chart" class="font-semibold text-white mb-4">Receitas vs Despesas</h3><div id="income-expense-chart"></div></div>
+                        </div>
+                    </div>
+                    <div id="transactions-content" class="tab-content hidden"><div class="glassmorphism p-6 rounded-xl"><div class="flex justify-end mb-4 gap-4"><button id="export-csv-btn" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold py-2 px-4 rounded-lg neon-shadow-magenta text-sm">Exportar CSV</button><button id="export-report-btn" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-2 px-4 rounded-lg neon-shadow-cyan text-sm">Gerar Relatório Detalhado</button></div><div class="overflow-x-auto"><table class="w-full text-left"><thead><tr class="border-b border-gray-700"><th class="p-3">Data</th><th class="p-3">Descrição</th><th class="p-3">Categoria</th><th class="p-3">Tipo</th><th class="p-3 text-right">Valor</th><th class="p-3 text-center">Ações</th></tr></thead><tbody id="transactions-table-body"></tbody></table><p id="no-transactions-msg" class="text-center text-gray-400 py-8">Nenhuma transação encontrada.</p></div></div></div>
+                    <div id="recurring-content" class="tab-content hidden"><div class="flex justify-end mb-6"><button id="add-recurring-btn" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold py-2 px-4 rounded-lg neon-shadow-magenta transition-transform transform hover:scale-105">+ Nova Dívida Recorrente</button></div><div id="recurring-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div><p id="no-recurring-msg" class="text-center text-gray-400 py-8 hidden">Nenhuma dívida recorrente cadastrada.</p></div>
+                    <div id="cards-content" class="tab-content hidden"><div class="flex justify-end mb-6"><button id="add-card-btn" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold py-2 px-4 rounded-lg neon-shadow-magenta transition-transform transform hover:scale-105">+ Novo Cartão</button></div><div id="cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div><p id="no-cards-msg" class="text-center text-gray-400 py-8 hidden">Nenhum cartão cadastrado.</p></div>
+                    <div id="reports-content" class="tab-content hidden"><div id="reports-container" class="space-y-6"></div><p id="no-reports-msg" class="text-center text-gray-400 py-8 hidden">Nenhum dado para gerar relatórios.</p></div>
+                    <div id="goals-content" class="tab-content hidden">
+                        <div class="flex justify-end mb-6"><button id="add-goal-btn" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold py-2 px-4 rounded-lg neon-shadow-magenta transition-transform transform hover:scale-105">+ Nova Meta</button></div>
+                        <div id="goals-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                        <p id="no-goals-msg" class="text-center text-gray-400 py-8 hidden">Nenhuma meta criada ainda.</p>
+                    </div>
+                    <div id="settings-content" class="tab-content hidden"><div class="glassmorphism p-8 rounded-xl max-w-2xl mx-auto"><form id="settings-form"><h3 class="text-2xl font-bold text-white mb-6">Personalizar Interface</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="space-y-4"><h4 class="font-semibold text-lg text-cyan-400">Nomes Gerais</h4><label class="block"><span class="text-gray-400">Nome para "Receita"</span><input type="text" id="setting-incomeLabel" class="mt-1 block w-full bg-gray-800 border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:border-cyan-500 focus:ring focus:ring-cyan-500 focus:ring-opacity-50" placeholder="Receita"></label><label class="block"><span class="text-gray-400">Nome para "Despesa"</span><input type="text" id="setting-expenseLabel" class="mt-1 block w-full bg-gray-800 border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:border-cyan-500 focus:ring focus:ring-cyan-500 focus:ring-opacity-50" placeholder="Despesa"></label><label class="block"><span class="text-gray-400">Nome para "Saldo"</span><input type="text" id="setting-balanceLabel" class="mt-1 block w-full bg-gray-800 border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:border-cyan-500 focus:ring focus:ring-cyan-500 focus:ring-opacity-50" placeholder="Saldo"></label></div><div class="space-y-4"><h4 class="font-semibold text-lg text-fuchsia-400">Nomes das Abas</h4><label class="block"><span class="text-gray-400">Aba Dashboard</span><input type="text" id="setting-dashboardLabel" class="mt-1 block w-full bg-gray-800 border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:border-fuchsia-500 focus:ring focus:ring-fuchsia-500 focus:ring-opacity-50" placeholder="Dashboard"></label><label class="block"><span class="text-gray-400">Aba Transações</span><input type="text" id="setting-transactionsLabel" class="mt-1 block w-full bg-gray-800 border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:border-fuchsia-500 focus:ring focus:ring-fuchsia-500 focus:ring-opacity-50" placeholder="Transações"></label><label class="block"><span class="text-gray-400">Aba Relatórios</span><input type="text" id="setting-reportsLabel" class="mt-1 block w-full bg-gray-800 border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:border-fuchsia-500 focus:ring focus:ring-fuchsia-500 focus:ring-opacity-50" placeholder="Relatórios"></label><label class="block"><span class="text-gray-400">Aba Metas</span><input type="text" id="setting-goalsLabel" class="mt-1 block w-full bg-gray-800 border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:border-fuchsia-500 focus:ring focus:ring-fuchsia-500 focus:ring-opacity-50" placeholder="Metas"></label></div></div><div class="mt-8 text-right"><button type="submit" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-2 px-6 rounded-lg neon-shadow-cyan">Salvar Alterações</button></div></form></div></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!--                                MODALS                               -->
+    <!-- =================================================================== -->
+    <div id="transaction-modal" class="modal fixed inset-0 bg-black bg-opacity-70 z-50 justify-center items-center p-4"><div class="modal-content glassmorphism rounded-2xl p-8 w-full max-w-lg neon-shadow-magenta"><h2 id="modal-title" class="text-2xl font-bold neon-text-magenta mb-6">Nova Transação</h2><form id="transaction-form"><input type="hidden" id="transaction-id"><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label for="type" class="block text-sm font-medium text-gray-400 mb-1">Tipo</label><select id="type" name="type" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500"><option value="expense">Despesa</option><option value="income">Receita</option></select></div><div><label for="amount" class="block text-sm font-medium text-gray-400 mb-1">Valor</label><input type="number" step="0.01" id="amount" name="amount" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" placeholder="0,00"></div></div><div class="mt-4"><label for="description" class="block text-sm font-medium text-gray-400 mb-1">Descrição</label><input type="text" id="description" name="description" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" placeholder="Ex: Conta de luz"></div><div class="mt-4"><label for="category" class="block text-sm font-medium text-gray-400 mb-1">Categoria</label><input list="category-options" id="category" name="category" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" placeholder="Selecione ou digite uma categoria"><datalist id="category-options"><option value="Moradia"></option><option value="Alimentação"></option><option value="Transporte"></option><option value="Gasolina"></option><option value="Lazer"></option><option value="Saúde"></option><option value="Educação"></option><option value="Compras"></option><option value="Salário"></option><option value="Investimentos"></option><option value="Metas"></option><option value="Outras Receitas"></option><option value="Outras Despesas"></option></datalist></div><div class="mt-4" id="card-selector-wrapper" style="display: none;"><label for="card_id" class="block text-sm font-medium text-gray-400 mb-1">Cartão de Crédito (Opcional)</label><select id="card_id" name="card_id" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500"><option value="">Nenhum</option></select></div><div class="mt-4"><label for="transaction_date" class="block text-sm font-medium text-gray-400 mb-1">Data</label><input type="date" id="transaction_date" name="transaction_date" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500"></div><div class="mt-6 flex justify-end space-x-4"><button type="button" id="cancel-btn" class="py-2 px-5 bg-gray-600 hover:bg-gray-700 text-white rounded-lg">Cancelar</button><button type="submit" class="py-2 px-5 bg-fuchsia-600 hover:bg-fuchsia-700 text-white rounded-lg">Salvar</button></div></form></div></div>
+    <div id="goal-modal" class="modal fixed inset-0 bg-black bg-opacity-70 z-50 justify-center items-center p-4"><div class="modal-content glassmorphism rounded-2xl p-8 w-full max-w-lg neon-shadow-cyan"><h2 id="goal-modal-title" class="text-2xl font-bold neon-text-cyan mb-6">Nova Meta</h2><form id="goal-form"><input type="hidden" id="goal-id"><div class="space-y-4"><div><label for="goal-description" class="block text-sm font-medium text-gray-400 mb-1">Nome da Meta</label><input type="text" id="goal-description" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="Ex: Viagem para a Europa"></div><div><label for="goal-target-amount" class="block text-sm font-medium text-gray-400 mb-1">Valor Alvo</label><input type="number" step="0.01" id="goal-target-amount" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="20000,00"></div><div id="current-amount-wrapper"><label for="goal-current-amount" class="block text-sm font-medium text-gray-400 mb-1">Valor Atual</label><input type="number" step="0.01" id="goal-current-amount" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="5000,00"></div></div><div class="mt-6 flex justify-end space-x-4"><button type="button" id="cancel-goal-btn" class="py-2 px-5 bg-gray-600 hover:bg-gray-700 text-white rounded-lg">Cancelar</button><button type="submit" class="py-2 px-5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg">Salvar Meta</button></div></form></div></div>
+    <div id="add-funds-modal" class="modal fixed inset-0 bg-black bg-opacity-70 z-50 justify-center items-center p-4"><div class="modal-content glassmorphism rounded-2xl p-8 w-full max-w-sm neon-shadow-magenta"><h2 class="text-2xl font-bold neon-text-magenta mb-6">Adicionar à Meta</h2><form id="add-funds-form"><input type="hidden" id="add-funds-goal-id"><div><label for="funds-amount" class="block text-sm font-medium text-gray-400 mb-1">Valor a Adicionar</label><input type="number" step="0.01" id="funds-amount" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" placeholder="100,00"></div><div class="mt-6 flex justify-end space-x-4"><button type="button" id="cancel-funds-btn" class="py-2 px-5 bg-gray-600 hover:bg-gray-700 text-white rounded-lg">Cancelar</button><button type="submit" class="py-2 px-5 bg-fuchsia-600 hover:bg-fuchsia-700 text-white rounded-lg">Adicionar</button></div></form></div></div>
+    <div id="card-modal" class="modal fixed inset-0 bg-black bg-opacity-70 z-50 justify-center items-center p-4"><div class="modal-content glassmorphism rounded-2xl p-8 w-full max-w-lg neon-shadow-cyan"><h2 id="card-modal-title" class="text-2xl font-bold neon-text-cyan mb-6">Novo Cartão</h2><form id="card-form"><input type="hidden" id="card-id-input"><div class="space-y-4"><div><label for="card-name" class="block text-sm font-medium text-gray-400 mb-1">Nome do Cartão</label><input type="text" id="card-name" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="Ex: Cartão Inter"></div><div class="grid grid-cols-2 gap-4"><div><label for="card-closing-day" class="block text-sm font-medium text-gray-400 mb-1">Dia de Fechamento</label><input type="number" id="card-closing-day" required min="1" max="31" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="Ex: 28"></div><div><label for="card-due-day" class="block text-sm font-medium text-gray-400 mb-1">Dia de Vencimento</label><input type="number" id="card-due-day" required min="1" max="31" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="Ex: 05"></div></div></div><div class="mt-6 flex justify-end space-x-4"><button type="button" id="cancel-card-btn" class="py-2 px-5 bg-gray-600 hover:bg-gray-700 text-white rounded-lg">Cancelar</button><button type="submit" class="py-2 px-5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg">Salvar Cartão</button></div></form></div></div>
+    <div id="recurring-debt-modal" class="modal fixed inset-0 bg-black bg-opacity-70 z-50 justify-center items-center p-4"><div class="modal-content glassmorphism rounded-2xl p-8 w-full max-w-lg neon-shadow-magenta"><h2 id="recurring-debt-modal-title" class="text-2xl font-bold neon-text-magenta mb-6">Nova Dívida Recorrente</h2><form id="recurring-debt-form"><input type="hidden" id="recurring-debt-id"><div class="space-y-4"><div><label for="recurring-description" class="block text-sm font-medium text-gray-400 mb-1">Descrição</label><input type="text" id="recurring-description" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" placeholder="Ex: Assinatura Spotify"></div><div class="grid grid-cols-2 gap-4"><div><label for="recurring-amount" class="block text-sm font-medium text-gray-400 mb-1">Valor</label><input type="number" step="0.01" id="recurring-amount" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" placeholder="21,90"></div><div><label for="recurring-due-day" class="block text-sm font-medium text-gray-400 mb-1">Dia do Vencimento/Cobrança</label><input type="number" id="recurring-due-day" required min="1" max="31" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" placeholder="10"></div></div><div><label for="recurring-category" class="block text-sm font-medium text-gray-400 mb-1">Categoria</label><input list="category-options" id="recurring-category" required class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" placeholder="Ex: Lazer"></div><div class="grid grid-cols-2 gap-4"><div><label for="recurring-card-id" class="block text-sm font-medium text-gray-400 mb-1">Associar ao Cartão (Opcional)</label><select id="recurring-card-id" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500"><option value="">Nenhum</option></select></div><div><label for="recurring-duration" class="block text-sm font-medium text-gray-400 mb-1">Duração (meses, 0 = ∞)</label><input type="number" id="recurring-duration" required min="0" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" value="0" placeholder="0"></div></div></div><div class="mt-6 flex justify-end space-x-4"><button type="button" id="cancel-recurring-debt-btn" class="py-2 px-5 bg-gray-600 hover:bg-gray-700 text-white rounded-lg">Cancelar</button><button type="submit" class="py-2 px-5 bg-fuchsia-600 hover:bg-fuchsia-700 text-white rounded-lg">Salvar Dívida</button></div></form></div></div>
+
+    <div id="toast-container"></div>
+
+<script type="module">
+    // ===================================================================
+    //                  CONFIGURAÇÃO E MODO DEMONSTRAÇÃO
+    // ===================================================================
+    const runtimeConfig = window.NEXUS_CONFIG || {};
+    const supabaseUrl = (runtimeConfig.supabaseUrl || '').trim();
+    const supabaseKey = (runtimeConfig.supabaseAnonKey || '').trim();
+    const hasSupabaseConfig = Boolean(supabaseUrl && supabaseKey && window.supabase?.createClient);
+    const supabase = hasSupabaseConfig ? window.supabase.createClient(supabaseUrl, supabaseKey) : null;
+    const isDemoMode = !supabase;
+    const DEMO_STORAGE_KEY = 'nexus_finance_demo_v1';
+
+    const DEFAULT_SETTINGS = {
+        incomeLabel: 'Receita',
+        expenseLabel: 'Despesa',
+        balanceLabel: 'Saldo',
+        dashboardLabel: 'Dashboard',
+        transactionsLabel: 'Transações',
+        reportsLabel: 'Relatórios',
+        goalsLabel: 'Metas'
+    };
+
+    const getOffsetMonthParts = (monthsAgo = 0) => {
+        const ref = new Date();
+        const target = new Date(Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth() - monthsAgo, 1));
+        const year = target.getUTCFullYear();
+        const month = String(target.getUTCMonth() + 1).padStart(2, '0');
+        return { year, month, ym: `${year}-${month}` };
+    };
+
+    const generateDemoSeed = () => {
+        const m0 = getOffsetMonthParts(0);
+        const m1 = getOffsetMonthParts(1);
+        const m2 = getOffsetMonthParts(2);
+
+        const creditCards = [
+            { id: 'card-1', name: 'NExuS Black', closing_day: 25, due_day: 5 },
+            { id: 'card-2', name: 'Digital Violet', closing_day: 18, due_day: 28 }
+        ];
+
+        const goals = [
+            { id: 'goal-1', description: 'Reserva de Emergência', target_amount: 20000, current_amount: 14500, created_at: `${m2.ym}-01T10:00:00Z` },
+            { id: 'goal-2', description: 'Notebook de Trabalho', target_amount: 6500, current_amount: 4200, created_at: `${m2.ym}-10T10:00:00Z` },
+            { id: 'goal-3', description: 'Viagem de Férias', target_amount: 8000, current_amount: 2800, created_at: `${m1.ym}-05T10:00:00Z` }
+        ];
+
+        const recurringDebts = [
+            { id: 'rec-1', description: 'Internet Fibra 600MB', amount: 119.90, category: 'Moradia', due_day: 10, card_id: null, duration_months: 0, last_added_month: m0.ym, created_at: `${m2.ym}-01T08:00:00Z` },
+            { id: 'rec-2', description: 'Streaming & Música', amount: 54.90, category: 'Lazer', due_day: 15, card_id: 'card-2', duration_months: 0, last_added_month: m0.ym, created_at: `${m2.ym}-01T08:00:00Z` },
+            { id: 'rec-3', description: 'Academia & Bem-estar', amount: 129.90, category: 'Saúde', due_day: 5, card_id: 'card-1', duration_months: 12, last_added_month: m0.ym, created_at: `${m1.ym}-05T08:00:00Z` }
+        ];
+
+        const transactions = [
+            // Mês atual
+            { id: 'tx-101', type: 'income', amount: 6850.00, description: 'Salário Mensal', category: 'Salário', transaction_date: `${m0.ym}-05`, card_id: null },
+            { id: 'tx-102', type: 'income', amount: 1450.00, description: 'Consultoria Frontend UI', category: 'Outras Receitas', transaction_date: `${m0.ym}-12`, card_id: null },
+            { id: 'tx-103', type: 'expense', amount: 1850.00, description: 'Aluguel e Condomínio', category: 'Moradia', transaction_date: `${m0.ym}-06`, card_id: null },
+            { id: 'tx-104', type: 'expense', amount: 780.40, description: 'Supermercado do Mês', category: 'Alimentação', transaction_date: `${m0.ym}-08`, card_id: 'card-1' },
+            { id: 'tx-105', type: 'expense', amount: 245.00, description: 'Combustível e Mobilidade', category: 'Transporte', transaction_date: `${m0.ym}-11`, card_id: 'card-1' },
+            { id: 'tx-106', type: 'expense', amount: 119.90, description: 'Internet Fibra 600MB', category: 'Moradia', transaction_date: `${m0.ym}-10`, card_id: null },
+            { id: 'tx-107', type: 'expense', amount: 129.90, description: 'Academia & Bem-estar', category: 'Saúde', transaction_date: `${m0.ym}-05`, card_id: 'card-1' },
+            { id: 'tx-108', type: 'expense', amount: 54.90, description: 'Streaming & Música', category: 'Lazer', transaction_date: `${m0.ym}-15`, card_id: 'card-2' },
+            { id: 'tx-109', type: 'expense', amount: 320.00, description: 'Curso de Arquitetura Web', category: 'Educação', transaction_date: `${m0.ym}-14`, card_id: 'card-2' },
+            { id: 'tx-110', type: 'expense', amount: 900.00, description: 'Aporte Reserva de Emergência', category: 'Metas', transaction_date: `${m0.ym}-16`, card_id: null },
+            // Mês anterior (-1)
+            { id: 'tx-201', type: 'income', amount: 6850.00, description: 'Salário Mensal', category: 'Salário', transaction_date: `${m1.ym}-05`, card_id: null },
+            { id: 'tx-202', type: 'income', amount: 920.00, description: 'Projeto Landing Page', category: 'Outras Receitas', transaction_date: `${m1.ym}-19`, card_id: null },
+            { id: 'tx-203', type: 'expense', amount: 1850.00, description: 'Aluguel e Condomínio', category: 'Moradia', transaction_date: `${m1.ym}-06`, card_id: null },
+            { id: 'tx-204', type: 'expense', amount: 890.00, description: 'Mercado e Feira', category: 'Alimentação', transaction_date: `${m1.ym}-10`, card_id: 'card-1' },
+            { id: 'tx-205', type: 'expense', amount: 410.00, description: 'Jantar e Cinema', category: 'Lazer', transaction_date: `${m1.ym}-21`, card_id: 'card-2' },
+            { id: 'tx-206', type: 'expense', amount: 800.00, description: 'Aporte Notebook de Trabalho', category: 'Metas', transaction_date: `${m1.ym}-15`, card_id: null },
+            // Dois meses atrás (-2)
+            { id: 'tx-301', type: 'income', amount: 6500.00, description: 'Salário Mensal', category: 'Salário', transaction_date: `${m2.ym}-05`, card_id: null },
+            { id: 'tx-302', type: 'expense', amount: 1820.00, description: 'Aluguel e Condomínio', category: 'Moradia', transaction_date: `${m2.ym}-06`, card_id: null },
+            { id: 'tx-303', type: 'expense', amount: 740.00, description: 'Compras Supermercado', category: 'Alimentação', transaction_date: `${m2.ym}-12`, card_id: 'card-1' },
+            { id: 'tx-304', type: 'expense', amount: 290.00, description: 'Farmácia e Check-up', category: 'Saúde', transaction_date: `${m2.ym}-17`, card_id: 'card-2' },
+            { id: 'tx-305', type: 'expense', amount: 700.00, description: 'Aporte Reserva de Emergência', category: 'Metas', transaction_date: `${m2.ym}-18`, card_id: null }
+        ];
+
+        return {
+            transactions,
+            goals,
+            recurringDebts,
+            creditCards,
+            userSettings: { ...DEFAULT_SETTINGS }
+        };
+    };
+
+    const loadDemoStore = () => {
+        try {
+            const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.transactions)) {
+                    return {
+                        transactions: parsed.transactions || [],
+                        goals: parsed.goals || [],
+                        recurringDebts: parsed.recurringDebts || [],
+                        creditCards: parsed.creditCards || [],
+                        userSettings: { ...DEFAULT_SETTINGS, ...(parsed.userSettings || {}) }
+                    };
+                }
+            }
+        } catch (err) {
+            console.warn('Falha ao ler dados locais do modo demonstração, recriando seed:', err);
+        }
+        const seed = generateDemoSeed();
+        saveDemoStore(seed);
+        return seed;
+    };
+
+    const saveDemoStore = (data) => {
+        try {
+            localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+            console.warn('Falha ao persistir dados no localStorage:', err);
+        }
+    };
+
+    const persistDemoState = () => {
+        if (!isDemoMode) return;
+        saveDemoStore({
+            transactions,
+            goals,
+            recurringDebts,
+            creditCards,
+            userSettings
+        });
+    };
+
+    const createId = (prefix) => {
+        if (window.crypto?.randomUUID) {
+            return `${prefix}-${window.crypto.randomUUID().slice(0, 8)}`;
+        }
+        return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    };
+
+    // --- STATE MANAGEMENT ---
+    let transactions = [];
+    let goals = [];
+    let recurringDebts = [];
+    let creditCards = [];
+    let userSettings = { ...DEFAULT_SETTINGS };
+    let filteredTransactions = [];
+    let expenseChart, incomeExpenseChart;
+    let realtimeChannel = null;
+    let currentUser = null;
+
+    // --- DOM ELEMENTS ---
+    const authContainer = document.getElementById('auth-container');
+    const dashboardPage = document.getElementById('dashboard-page');
+    const allModals = document.querySelectorAll('.modal');
+
+    // --- FUNÇÕES UTILITÁRIAS ---
+    const formatCurrency = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
+    const formatDate = (dateStr) => new Date(dateStr + 'T00:00:00Z').toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+    const escapeHTML = (str) => str ? String(str).replace(/[&<>'"]/g, tag => ({'&': '&amp;','<': '&lt;','>': '&gt;',"'": '&#39;','"': '&quot;'}[tag])) : '';
+
+    const showToast = (message, type = 'success') => {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => toast.classList.add('show'), 10);
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => {
+                if (toast.parentNode === container) container.removeChild(toast);
+            }, 300);
+        }, 3000);
+    };
+
+    // --- AUTENTICAÇÃO ---
+    const enterDemoMode = async () => {
+        await initializeDashboard({ id: 'demo-user', email: 'visitante@nexus.demo' });
+    };
+
+    const handleLogin = async (email, password) => {
+        if (isDemoMode) {
+            await initializeDashboard({ id: 'demo-user', email: email || 'visitante@nexus.demo' });
+            showToast('Sessão iniciada no Modo Demonstração.');
+            return;
+        }
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+            document.getElementById('auth-error').textContent = 'E-mail ou senha inválidos.';
+        } else if (data.user) {
+            await initializeDashboard(data.user);
+        }
+    };
+
+    const handleSignup = async (email, password) => {
+        if (isDemoMode) {
+            showLoginPage('Conta local simulada! Clique em "Entrar no Modo Demonstração" para acessar o painel.');
+            return;
+        }
+        const { error } = await supabase.auth.signUp({ email, password });
+        if (error) {
+            showToast(`Erro no cadastro: ${error.message}`, 'error');
+        } else {
+            showLoginPage("Cadastro realizado! Verifique seu e-mail para confirmar a conta.");
+        }
+    };
+
+    const handleLogout = async () => {
+        if (!isDemoMode && supabase) {
+            if (realtimeChannel) {
+                await supabase.removeChannel(realtimeChannel);
+                realtimeChannel = null;
+            }
+            await supabase.auth.signOut();
+        }
+        currentUser = null;
+        transactions = [];
+        goals = [];
+        creditCards = [];
+        recurringDebts = [];
+        showLoginPage();
+    };
+    
+    // --- LÓGICA DE DADOS (FETCH & CRUD) ---
+    const refreshDashboardViews = () => {
+        updateMonthFilter();
+        applyFilter();
+        applySettingsToUI();
+        renderCards();
+        renderRecurringDebts();
+    };
+
+    const fetchAllData = async () => {
+        if (isDemoMode) {
+            const store = loadDemoStore();
+            transactions = [...store.transactions].sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+            goals = [...store.goals];
+            recurringDebts = [...store.recurringDebts].sort((a, b) => a.due_day - b.due_day);
+            creditCards = [...store.creditCards].sort((a, b) => a.name.localeCompare(b.name));
+            userSettings = { ...DEFAULT_SETTINGS, ...store.userSettings };
+
+            await processRecurringDebts();
+            refreshDashboardViews();
+            return;
+        }
+
+        const [transData, goalsData, settingsData, recurringData, cardsData] = await Promise.all([
+            supabase.from('transactions').select('*, credit_cards(name)').order('transaction_date', { ascending: false }),
+            supabase.from('goals').select('*').order('created_at', { ascending: false }),
+            supabase.from('user_settings').select('settings').eq('id', currentUser.id).single(),
+            supabase.from('recurring_debts').select('*, credit_cards(name)').order('due_day', { ascending: true }),
+            supabase.from('credit_cards').select('*').order('name', { ascending: true })
+        ]);
+
+        if (transData.error) console.error('Erro buscando transações:', transData.error); else transactions = transData.data || [];
+        if (goalsData.error) console.error('Erro buscando metas:', goalsData.error); else goals = goalsData.data || [];
+        if (recurringData.error) console.error('Erro buscando recorrentes:', recurringData.error); else recurringDebts = recurringData.data || [];
+        if (cardsData.error) console.error('Erro buscando cartões:', cardsData.error); else creditCards = cardsData.data || [];
+        
+        if (settingsData.data?.settings) {
+            userSettings = { ...userSettings, ...settingsData.data.settings };
+        }
+        
+        await processRecurringDebts();
+        refreshDashboardViews();
+    };
+
+    const addTransaction = async (data) => {
+        if (isDemoMode) {
+            transactions.unshift({ id: createId('tx'), ...data });
+            transactions.sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('transactions').insert({ ...data, user_id: currentUser.id });
+    };
+
+    const updateTransaction = async (id, data) => {
+        if (isDemoMode) {
+            const idx = transactions.findIndex(t => t.id === id);
+            if (idx === -1) return { error: { message: 'Transação não encontrada.' } };
+            transactions[idx] = { ...transactions[idx], ...data };
+            transactions.sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('transactions').update(data).eq('id', id);
+    };
+
+    const deleteTransaction = async (id) => {
+        if (isDemoMode) {
+            transactions = transactions.filter(t => t.id !== id);
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('transactions').delete().eq('id', id);
+    };
+
+    const addGoal = async (data) => {
+        if (isDemoMode) {
+            goals.unshift({ id: createId('goal'), ...data, created_at: new Date().toISOString() });
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('goals').insert({ ...data, user_id: currentUser.id });
+    };
+
+    const updateGoal = async (id, data) => {
+        if (isDemoMode) {
+            const idx = goals.findIndex(g => g.id === id);
+            if (idx === -1) return { error: { message: 'Meta não encontrada.' } };
+            goals[idx] = { ...goals[idx], ...data };
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('goals').update(data).eq('id', id);
+    };
+
+    const deleteGoal = async (id) => {
+        if (isDemoMode) {
+            goals = goals.filter(g => g.id !== id);
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('goals').delete().eq('id', id);
+    };
+
+    const saveSettings = async (settings) => {
+        if (isDemoMode) {
+            userSettings = { ...DEFAULT_SETTINGS, ...settings };
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        userSettings = { ...userSettings, ...settings };
+        applySettingsToUI();
+        return supabase.from('user_settings').upsert({ id: currentUser.id, settings });
+    };
+
+    const addCard = async (data) => {
+        if (isDemoMode) {
+            creditCards.push({ id: createId('card'), ...data });
+            creditCards.sort((a, b) => a.name.localeCompare(b.name));
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('credit_cards').insert({ ...data, user_id: currentUser.id });
+    };
+
+    const updateCard = async (id, data) => {
+        if (isDemoMode) {
+            const idx = creditCards.findIndex(c => c.id === id);
+            if (idx === -1) return { error: { message: 'Cartão não encontrado.' } };
+            creditCards[idx] = { ...creditCards[idx], ...data };
+            creditCards.sort((a, b) => a.name.localeCompare(b.name));
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('credit_cards').update(data).eq('id', id);
+    };
+
+    const deleteCard = async (id) => {
+        if (isDemoMode) {
+            creditCards = creditCards.filter(c => c.id !== id);
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('credit_cards').delete().eq('id', id);
+    };
+
+    const addRecurringDebt = async (data) => {
+        if (isDemoMode) {
+            const newDebt = {
+                id: createId('rec'),
+                ...data,
+                created_at: new Date().toISOString(),
+                last_added_month: null
+            };
+            recurringDebts.push(newDebt);
+            recurringDebts.sort((a, b) => a.due_day - b.due_day);
+            persistDemoState();
+            await processRecurringDebts();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('recurring_debts').insert({ ...data, user_id: currentUser.id });
+    };
+
+    const updateRecurringDebt = async (id, data) => {
+        if (isDemoMode) {
+            const idx = recurringDebts.findIndex(d => d.id === id);
+            if (idx === -1) return { error: { message: 'Dívida recorrente não encontrada.' } };
+            recurringDebts[idx] = { ...recurringDebts[idx], ...data };
+            recurringDebts.sort((a, b) => a.due_day - b.due_day);
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('recurring_debts').update(data).eq('id', id);
+    };
+
+    const deleteRecurringDebt = async (id) => {
+        if (isDemoMode) {
+            recurringDebts = recurringDebts.filter(d => d.id !== id);
+            persistDemoState();
+            refreshDashboardViews();
+            return { error: null };
+        }
+        return supabase.from('recurring_debts').delete().eq('id', id);
+    };
+
+    // --- LÓGICA DE NEGÓCIO ---
+    /**
+     * Calcula o mês da fatura para uma transação, considerando a data de fechamento do cartão.
+     * @param {object} transaction - O objeto da transação.
+     * @returns {string} O mês da fatura no formato 'YYYY-MM'.
+     */
+    const getInvoiceMonth = (transaction) => {
+        if (transaction.type === 'income' || !transaction.card_id) {
+            return transaction.transaction_date.substring(0, 7);
+        }
+
+        const card = creditCards.find(c => c.id === transaction.card_id);
+        if (!card) {
+            return transaction.transaction_date.substring(0, 7);
+        }
+
+        const transactionDate = new Date(transaction.transaction_date + 'T00:00:00Z');
+        const closingDay = card.closing_day;
+
+        if (transactionDate.getUTCDate() > closingDay) {
+            transactionDate.setUTCMonth(transactionDate.getUTCMonth() + 1);
+        }
+
+        const year = transactionDate.getUTCFullYear();
+        const month = String(transactionDate.getUTCMonth() + 1).padStart(2, '0');
+
+        return `${year}-${month}`;
+    };
+
+    const processRecurringDebts = async () => {
+        const today = new Date();
+        const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+        const newTransactions = [];
+        const updates = [];
+
+        for (const debt of recurringDebts) {
+            if (debt.last_added_month !== currentMonth) {
+                let isActive = true;
+                if (debt.duration_months > 0) {
+                    const createdAt = new Date(debt.created_at);
+                    createdAt.setMonth(createdAt.getMonth() + debt.duration_months);
+                    if (today > createdAt) {
+                        isActive = false;
+                    }
+                }
+
+                if (isActive) {
+                    const day = String(Math.min(debt.due_day, 28)).padStart(2, '0');
+                    newTransactions.push({
+                        description: debt.description,
+                        amount: debt.amount,
+                        category: debt.category,
+                        type: 'expense',
+                        transaction_date: `${currentMonth}-${day}`,
+                        card_id: debt.card_id,
+                        user_id: currentUser?.id || 'demo-user'
+                    });
+                    if (isDemoMode) {
+                        debt.last_added_month = currentMonth;
+                    } else {
+                        updates.push(supabase.from('recurring_debts').update({ last_added_month: currentMonth }).eq('id', debt.id));
+                    }
+                }
+            }
+        }
+
+        if (newTransactions.length > 0) {
+            if (isDemoMode) {
+                newTransactions.forEach(t => transactions.unshift({ id: createId('tx'), ...t }));
+                transactions.sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+                persistDemoState();
+                showToast(`${newTransactions.length} despesa(s) recorrente(s) adicionada(s) para este mês.`);
+                return;
+            }
+
+            const { error: transError } = await supabase.from('transactions').insert(newTransactions);
+            if (transError) {
+                console.error("Erro ao adicionar transações recorrentes:", transError);
+                showToast('Falha ao processar dívidas recorrentes.', 'error');
+            } else {
+                await Promise.all(updates);
+                showToast(`${newTransactions.length} despesa(s) recorrente(s) adicionada(s) para este mês.`);
+                const { data, error } = await supabase.from('transactions').select('*, credit_cards(name)').order('transaction_date', { ascending: false });
+                if (!error) transactions = data;
+            }
+        }
+    };
+
+    // --- RENDERIZAÇÃO E UI ---
+    const showLoginPage = (successMsg = null) => {
+        authContainer.classList.remove('hidden');
+        dashboardPage.classList.add('hidden');
+        document.getElementById('login-page').style.display = 'flex';
+        document.getElementById('signup-page').style.display = 'none';
+        document.getElementById('demo-login-box').classList.toggle('hidden', !isDemoMode);
+        const successEl = document.getElementById('signup-success-message');
+        if (successMsg) {
+            successEl.textContent = successMsg;
+            successEl.classList.remove('hidden');
+        } else {
+            successEl.classList.add('hidden');
+        }
+    };
+
+    const showSignupPage = () => {
+        document.getElementById('login-page').style.display = 'none';
+        document.getElementById('signup-page').style.display = 'flex';
+    };
+
+    const showDashboard = () => {
+        authContainer.classList.add('hidden');
+        dashboardPage.classList.remove('hidden');
+        document.getElementById('demo-badge').classList.toggle('hidden', !isDemoMode);
+        document.getElementById('reset-demo-btn').classList.toggle('hidden', !isDemoMode);
+        document.getElementById('main-subheader').textContent = isDemoMode
+            ? 'Modo Demonstração ativo • Seus testes são salvos no navegador'
+            : 'Bem-vindo(a) de volta!';
+    };
+    
+    const renderAllComponents = () => {
+        renderSummaryCards();
+        renderTransactionsTable();
+        renderCharts();
+        renderGoals();
+        renderCards();
+        renderRecurringDebts();
+        renderReports();
+    };
+
+    const applyFilter = () => {
+        const filterValue = document.getElementById('month-filter').value;
+        filteredTransactions = (filterValue === 'all')
+            ? [...transactions]
+            : transactions.filter(t => getInvoiceMonth(t) === filterValue);
+        renderAllComponents();
+    };
+
+    const updateMonthFilter = () => {
+        const filterEl = document.getElementById('month-filter');
+        const existingValue = filterEl.value;
+        const months = [...new Set(transactions.map(t => getInvoiceMonth(t)))].sort().reverse();
+        filterEl.innerHTML = '<option value="all">Todos os Meses</option>';
+        months.forEach(month => {
+            const date = new Date(month + '-02T00:00:00Z');
+            const monthName = date.toLocaleString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+            filterEl.innerHTML += `<option value="${month}">${monthName.charAt(0).toUpperCase() + monthName.slice(1)}</option>`;
+        });
+        if (existingValue && (existingValue === 'all' || months.includes(existingValue))) {
+            filterEl.value = existingValue;
+        } else {
+            filterEl.value = 'all';
+        }
+    };
+
+    const applySettingsToUI = () => {
+        document.getElementById('label-total-income').textContent = `${userSettings.incomeLabel} Total`;
+        document.getElementById('label-total-expense').textContent = `${userSettings.expenseLabel} Total`;
+        document.getElementById('label-current-balance').textContent = `${userSettings.balanceLabel} Atual`;
+        document.getElementById('label-expense-chart').textContent = `${userSettings.expenseLabel}s por Categoria`;
+        document.getElementById('label-income-expense-chart').textContent = `${userSettings.incomeLabel}s vs ${userSettings.expenseLabel}s`;
+
+        document.getElementById('nav-dashboard').title = userSettings.dashboardLabel;
+        document.getElementById('nav-transactions').title = userSettings.transactionsLabel;
+        document.getElementById('nav-reports').title = userSettings.reportsLabel;
+        document.getElementById('nav-goals').title = userSettings.goalsLabel;
+
+        const activeNav = document.querySelector('.nav-item.active');
+        if (activeNav) {
+            document.getElementById('main-header').textContent = activeNav.title;
+        }
+
+        Object.keys(DEFAULT_SETTINGS).forEach(key => {
+            const input = document.getElementById(`setting-${key}`);
+            if (input) input.value = userSettings[key] || DEFAULT_SETTINGS[key];
+        });
+    };
+
+    const renderSummaryCards = () => {
+        const income = filteredTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + Number(t.amount), 0);
+        const expense = filteredTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + Number(t.amount), 0);
+        const savedInMonth = filteredTransactions
+            .filter(t => t.category === 'Metas' && t.type === 'expense')
+            .reduce((sum, t) => sum + Number(t.amount), 0);
+        
+        const totalSavedInGoals = goals.reduce((sum, goal) => sum + Number(goal.current_amount), 0);
+        
+        document.getElementById('total-income').textContent = formatCurrency(income);
+        document.getElementById('total-expense').textContent = formatCurrency(expense - savedInMonth);
+        document.getElementById('current-balance').textContent = formatCurrency(income - (expense - savedInMonth));
+        document.getElementById('total-in-goals').textContent = formatCurrency(totalSavedInGoals);
+    };
+
+    const renderTransactionsTable = () => {
+        const tableBody = document.getElementById('transactions-table-body');
+        tableBody.innerHTML = '';
+        document.getElementById('no-transactions-msg').style.display = filteredTransactions.length === 0 ? 'block' : 'none';
+        
+        filteredTransactions.forEach(t => {
+            const cardObj = t.card_id ? creditCards.find(c => c.id === t.card_id) : null;
+            const cardLabel = t.credit_cards?.name || cardObj?.name || '';
+            const row = document.createElement('tr');
+            row.className = 'border-b border-gray-700 hover:bg-gray-800/50 transition-colors duration-200';
+            row.innerHTML = `
+                <td class="p-3 whitespace-nowrap">${formatDate(t.transaction_date)}</td>
+                <td class="p-3">
+                    <div>${escapeHTML(t.description)}</div>
+                    ${cardLabel ? `<div class="text-xs text-cyan-400/80">Cartão: ${escapeHTML(cardLabel)}</div>` : ''}
+                </td>
+                <td class="p-3">${escapeHTML(t.category)}</td>
+                <td class="p-3"><span class="px-2 py-1 text-xs font-semibold rounded-full ${t.type === 'income' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}">${t.type === 'income' ? userSettings.incomeLabel : userSettings.expenseLabel}</span></td>
+                <td class="p-3 text-right font-medium whitespace-nowrap ${t.type === 'income' ? 'text-green-400' : 'text-red-400'}">${formatCurrency(t.amount)}</td>
+                <td class="p-3 text-center whitespace-nowrap">
+                    <button data-id="${t.id}" class="edit-btn p-1 text-gray-400 hover:text-cyan-400" title="Editar">✏️</button>
+                    <button data-id="${t.id}" class="delete-btn p-1 text-gray-400 hover:text-red-500" title="Excluir">🗑️</button>
+                </td>`;
+            tableBody.appendChild(row);
+        });
+    };
+    
+    const renderCharts = () => {
+        const expenseData = filteredTransactions.filter(t => t.type === 'expense').reduce((acc, t) => { acc[t.category] = (acc[t.category] || 0) + Number(t.amount); return acc; }, {});
+        const hasExpenseData = Object.values(expenseData).length > 0;
+        const expenseChartOptions = {
+            series: hasExpenseData ? Object.values(expenseData) : [1],
+            labels: hasExpenseData ? Object.keys(expenseData) : [`Nenhum(a) ${userSettings.expenseLabel}`],
+            chart: { type: 'donut', height: 300, background: 'transparent' },
+            theme: { mode: 'dark', palette: 'palette2' },
+            legend: { position: 'bottom', labels: { colors: '#c9d1d9' } },
+            tooltip: { theme: 'dark', y: { formatter: (val) => hasExpenseData ? formatCurrency(val) : 'Sem dados' } },
+            plotOptions: {
+                pie: {
+                    donut: {
+                        labels: {
+                            show: true,
+                            total: {
+                                show: true,
+                                label: 'Total',
+                                color: '#c9d1d9',
+                                formatter: (w) => hasExpenseData ? formatCurrency(w.globals.seriesTotals.reduce((a, b) => a + b, 0)) : 'R$ 0,00'
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        if (expenseChart) expenseChart.updateOptions(expenseChartOptions); else { expenseChart = new ApexCharts(document.querySelector("#expense-chart"), expenseChartOptions); expenseChart.render(); }
+
+        const monthlyData = filteredTransactions.reduce((acc, t) => { const month = getInvoiceMonth(t); if (!acc[month]) acc[month] = { income: 0, expense: 0 }; acc[month][t.type] += Number(t.amount); return acc; }, {});
+        const sortedMonths = Object.keys(monthlyData).sort();
+        const incomeExpenseChartOptions = {
+            series: [
+                { name: userSettings.incomeLabel, data: sortedMonths.map(m => monthlyData[m].income) },
+                { name: userSettings.expenseLabel, data: sortedMonths.map(m => monthlyData[m].expense) }
+            ],
+            chart: { type: 'bar', height: 300, background: 'transparent', stacked: false, toolbar: { show: false } },
+            plotOptions: { bar: { horizontal: false, columnWidth: '55%', borderRadius: 4 } },
+            dataLabels: { enabled: false },
+            stroke: { show: true, width: 2, colors: ['transparent'] },
+            xaxis: {
+                categories: sortedMonths.map(m => new Date(m + '-02T00:00:00Z').toLocaleString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'UTC' })),
+                labels: { style: { colors: '#c9d1d9' } }
+            },
+            yaxis: { labels: { style: { colors: '#c9d1d9' }, formatter: (val) => `R$ ${(val / 1000).toFixed(1)}k` } },
+            tooltip: { theme: 'dark', y: { formatter: (val) => formatCurrency(val) } },
+            colors: ['#22c55e', '#ef4444'],
+            legend: { labels: { colors: '#c9d1d9' } }
+        };
+        if (incomeExpenseChart) incomeExpenseChart.updateOptions(incomeExpenseChartOptions); else { incomeExpenseChart = new ApexCharts(document.querySelector("#income-expense-chart"), incomeExpenseChartOptions); incomeExpenseChart.render(); }
+    };
+
+    const renderGoals = () => {
+        const container = document.getElementById('goals-container');
+        container.innerHTML = '';
+        document.getElementById('no-goals-msg').style.display = goals.length === 0 ? 'block' : 'none';
+        goals.forEach(goal => {
+            const progress = goal.target_amount > 0 ? Math.min((goal.current_amount / goal.target_amount) * 100, 100) : 0;
+            const card = document.createElement('div');
+            card.className = 'glassmorphism p-6 rounded-xl flex flex-col card-hover-effect';
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <h3 class="text-lg font-bold text-white">${escapeHTML(goal.description)}</h3>
+                    <div class="flex gap-2">
+                        <button data-id="${goal.id}" class="edit-goal-btn p-1 text-gray-400 hover:text-cyan-400" title="Editar">✏️</button>
+                        <button data-id="${goal.id}" class="delete-goal-btn p-1 text-gray-400 hover:text-red-500" title="Excluir">🗑️</button>
+                    </div>
+                </div>
+                <p class="text-sm text-cyan-400">${formatCurrency(goal.current_amount)} <span class="text-gray-400">de ${formatCurrency(goal.target_amount)} (${progress.toFixed(0)}%)</span></p>
+                <div class="progress-bar mt-4 h-2.5 w-full"><div class="progress-bar-fill" style="width: ${progress}%"></div></div>
+                <div class="mt-auto pt-4 text-right">
+                    <button data-id="${goal.id}" class="add-funds-btn text-sm font-semibold text-fuchsia-400 hover:text-fuchsia-300">Adicionar Fundos +</button>
+                </div>`;
+            container.appendChild(card);
+        });
+    };
+    
+    const renderCards = () => {
+        const container = document.getElementById('cards-container');
+        container.innerHTML = '';
+        document.getElementById('no-cards-msg').style.display = creditCards.length === 0 ? 'block' : 'none';
+        creditCards.forEach(card => {
+            const cardEl = document.createElement('div');
+            cardEl.className = 'glassmorphism p-6 rounded-xl flex flex-col justify-between card-hover-effect';
+            cardEl.innerHTML = `
+                <div>
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-lg font-bold text-white">${escapeHTML(card.name)}</h3>
+                        <div class="flex gap-2">
+                            <button data-id="${card.id}" class="edit-card-btn p-1 text-gray-400 hover:text-cyan-400" title="Editar">✏️</button>
+                            <button data-id="${card.id}" class="delete-card-btn p-1 text-gray-400 hover:text-red-500" title="Excluir">🗑️</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-sm mt-4">
+                    <p class="text-gray-400">Fecha dia: <span class="font-semibold text-cyan-400">${card.closing_day}</span></p>
+                    <p class="text-gray-400">Vence dia: <span class="font-semibold text-fuchsia-400">${card.due_day}</span></p>
+                </div>`;
+            container.appendChild(cardEl);
+        });
+    };
+    
+    const calculateInstallmentProgress = (createdAt, durationMonths) => {
+        if (durationMonths === 0) {
+            return `Duração: <span class="font-semibold text-fuchsia-400">Indefinido</span>`;
+        }
+        const startDate = new Date(createdAt);
+        const currentDate = new Date();
+        const monthsPassed = Math.max(1, (currentDate.getFullYear() - startDate.getFullYear()) * 12 + (currentDate.getMonth() - startDate.getMonth()) + 1);
+
+        if (monthsPassed > durationMonths) {
+            return `Progresso: <span class="font-semibold text-gray-500">Finalizado</span>`;
+        }
+        return `Parcela: <span class="font-semibold text-fuchsia-400">${monthsPassed} de ${durationMonths}</span>`;
+    };
+
+    const renderRecurringDebts = () => {
+        const container = document.getElementById('recurring-container');
+        container.innerHTML = '';
+        document.getElementById('no-recurring-msg').style.display = recurringDebts.length === 0 ? 'block' : 'none';
+        recurringDebts.forEach(debt => {
+            const debtEl = document.createElement('div');
+            debtEl.className = 'glassmorphism p-6 rounded-xl flex flex-col justify-between card-hover-effect';
+            const installmentText = calculateInstallmentProgress(debt.created_at, debt.duration_months);
+            debtEl.innerHTML = `
+                <div>
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-lg font-bold text-white">${escapeHTML(debt.description)}</h3>
+                        <div class="flex gap-2">
+                            <button data-id="${debt.id}" class="edit-recurring-btn p-1 text-gray-400 hover:text-cyan-400" title="Editar">✏️</button>
+                            <button data-id="${debt.id}" class="delete-recurring-btn p-1 text-gray-400 hover:text-red-500" title="Excluir">🗑️</button>
+                        </div>
+                    </div>
+                    <p class="text-xl font-semibold text-red-400">${formatCurrency(debt.amount)}</p>
+                    <p class="text-sm text-gray-400">${escapeHTML(debt.category)}</p>
+                </div>
+                <div class="text-sm mt-4">
+                    <p class="text-gray-400">Vence todo dia: <span class="font-semibold text-cyan-400">${debt.due_day}</span></p>
+                    <p class="text-gray-400">${installmentText}</p>
+                </div>`;
+            container.appendChild(debtEl);
+        });
+    };
+
+    const renderReports = () => {
+        const container = document.getElementById('reports-container');
+        const noMsg = document.getElementById('no-reports-msg');
+        container.innerHTML = '';
+        noMsg.style.display = transactions.length === 0 ? 'block' : 'none';
+        if (transactions.length === 0) return;
+
+        const monthlyData = transactions.reduce((acc, t) => {
+            const month = getInvoiceMonth(t);
+            if (!acc[month]) {
+                acc[month] = { income: 0, expense: 0, saved: 0 };
+            }
+            if (t.type === 'income') {
+                acc[month].income += Number(t.amount);
+            } else {
+                acc[month].expense += Number(t.amount);
+                if (t.category === 'Metas') {
+                    acc[month].saved += Number(t.amount);
+                }
+            }
+            return acc;
+        }, {});
+
+        Object.keys(monthlyData).sort().reverse().forEach(monthKey => {
+            const data = monthlyData[monthKey];
+            const balance = data.income - (data.expense - data.saved);
+            const monthName = new Date(monthKey + '-02T00:00:00Z').toLocaleString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+            container.innerHTML += `
+                <div class="glassmorphism p-6 rounded-xl">
+                    <h3 class="text-xl font-bold text-white capitalize">${monthName}</h3>
+                    <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <div><p class="text-sm text-gray-400">${userSettings.incomeLabel}</p><p class="text-lg font-semibold text-green-400">${formatCurrency(data.income)}</p></div>
+                        <div><p class="text-sm text-gray-400">${userSettings.expenseLabel}</p><p class="text-lg font-semibold text-red-400">${formatCurrency(data.expense - data.saved)}</p></div>
+                        <div><p class="text-sm text-gray-400">Guardado no Mês</p><p class="text-lg font-semibold text-fuchsia-400">${formatCurrency(data.saved)}</p></div>
+                        <div><p class="text-sm text-gray-400">${userSettings.balanceLabel}</p><p class="text-lg font-semibold ${balance >= 0 ? 'text-cyan-400' : 'text-red-500'}">${formatCurrency(balance)}</p></div>
+                    </div>
+                </div>`;
+        });
+    };
+
+    // --- MODAL LOGIC ---
+    const openModal = (modalId) => {
+        const modal = document.getElementById(modalId);
+        if (modal) modal.classList.add('open');
+    };
+    const closeModal = (modalId) => {
+        const modal = document.getElementById(modalId);
+        if (modal) modal.classList.remove('open');
+    };
+
+    const populateCardSelector = (selectElementId) => {
+        const selector = document.getElementById(selectElementId);
+        selector.innerHTML = '<option value="">Nenhum</option>';
+        creditCards.forEach(card => {
+            const option = document.createElement('option');
+            option.value = card.id;
+            option.textContent = card.name;
+            selector.appendChild(option);
+        });
+    };
+
+    const toggleCardSelectorVisibility = () => {
+        const type = document.getElementById('type').value;
+        const wrapper = document.getElementById('card-selector-wrapper');
+        wrapper.style.display = (type === 'expense' && creditCards.length > 0) ? 'block' : 'none';
+    };
+
+    const openTransactionModal = (id = null) => {
+        const form = document.getElementById('transaction-form');
+        form.reset();
+        document.getElementById('transaction_date').valueAsDate = new Date();
+        populateCardSelector('card_id');
+        
+        const transaction = id ? transactions.find(t => t.id === id) : null;
+        document.getElementById('modal-title').textContent = id ? 'Editar Transação' : 'Nova Transação';
+        document.getElementById('transaction-id').value = id || '';
+        
+        if (transaction) {
+            Object.keys(transaction).forEach(key => {
+                const el = form.querySelector(`#${key}`);
+                if (el) el.value = transaction[key] ?? '';
+            });
+        }
+        
+        toggleCardSelectorVisibility();
+        openModal('transaction-modal');
+    };
+
+    const openGoalModal = (id = null) => {
+        const form = document.getElementById('goal-form');
+        form.reset();
+        const goal = id ? goals.find(g => g.id === id) : null;
+        document.getElementById('goal-modal-title').textContent = id ? 'Editar Meta' : 'Nova Meta';
+        document.getElementById('goal-id').value = id || '';
+        if (goal) {
+            document.getElementById('goal-description').value = goal.description;
+            document.getElementById('goal-target-amount').value = goal.target_amount;
+            document.getElementById('goal-current-amount').value = goal.current_amount;
+        }
+        openModal('goal-modal');
+    };
+    
+    const openCardModal = (id = null) => {
+        const form = document.getElementById('card-form');
+        form.reset();
+        const card = id ? creditCards.find(c => c.id === id) : null;
+        document.getElementById('card-modal-title').textContent = id ? 'Editar Cartão' : 'Novo Cartão';
+        document.getElementById('card-id-input').value = id || '';
+        if (card) {
+            document.getElementById('card-name').value = card.name;
+            document.getElementById('card-closing-day').value = card.closing_day;
+            document.getElementById('card-due-day').value = card.due_day;
+        }
+        openModal('card-modal');
+    };
+
+    const openRecurringDebtModal = (id = null) => {
+        const form = document.getElementById('recurring-debt-form');
+        form.reset();
+        populateCardSelector('recurring-card-id');
+        const debt = id ? recurringDebts.find(d => d.id === id) : null;
+        document.getElementById('recurring-debt-modal-title').textContent = id ? 'Editar Dívida Recorrente' : 'Nova Dívida Recorrente';
+        document.getElementById('recurring-debt-id').value = id || '';
+        if (debt) {
+            document.getElementById('recurring-description').value = debt.description;
+            document.getElementById('recurring-amount').value = debt.amount;
+            document.getElementById('recurring-due-day').value = debt.due_day;
+            document.getElementById('recurring-category').value = debt.category;
+            document.getElementById('recurring-card-id').value = debt.card_id || '';
+            document.getElementById('recurring-duration').value = debt.duration_months;
+        }
+        openModal('recurring-debt-modal');
+    };
+
+    // --- EXPORTAÇÃO CSV & RELATÓRIO ---
+    const exportTransactionsCSV = () => {
+        if (filteredTransactions.length === 0) {
+            showToast('Não há transações no filtro atual para exportar.', 'error');
+            return;
+        }
+        const headers = ['Data', 'Descrição', 'Categoria', 'Tipo', 'Valor'];
+        const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        const rows = filteredTransactions.map(t => [
+            formatDate(t.transaction_date),
+            t.description,
+            t.category,
+            t.type === 'income' ? userSettings.incomeLabel : userSettings.expenseLabel,
+            Number(t.amount).toFixed(2).replace('.', ',')
+        ].map(csvEscape).join(';'));
+
+        const csvContent = '\uFEFF' + [headers.map(csvEscape).join(';'), ...rows].join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `nexus-transacoes-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('CSV exportado com sucesso!');
+    };
+
+    const generateHTMLReport = () => {
+        const reportWindow = window.open('', '_blank');
+        if (!reportWindow) {
+            showToast("Por favor, habilite pop-ups para gerar o relatório.", "error");
+            return;
+        }
+        const income = filteredTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + Number(t.amount), 0);
+        const expense = filteredTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + Number(t.amount), 0);
+        const saved = filteredTransactions.filter(t => t.category === 'Metas' && t.type === 'expense').reduce((sum, t) => sum + Number(t.amount), 0);
+        const balance = income - (expense - saved);
+        const filterText = document.getElementById('month-filter').selectedOptions[0].text;
+
+        const expenseData = filteredTransactions.filter(t => t.type === 'expense').reduce((acc, t) => { acc[t.category] = (acc[t.category] || 0) + Number(t.amount); return acc; }, {});
+        const expenseChartOptions = { series: Object.values(expenseData).length ? Object.values(expenseData) : [1], labels: Object.keys(expenseData).length ? Object.keys(expenseData) : [`Nenhum(a) ${userSettings.expenseLabel}`], chart: { type: 'donut', height: 350 }, title: { text: `${userSettings.expenseLabel}s por Categoria` } };
+        
+        const monthlyData = filteredTransactions.reduce((acc, t) => { const month = getInvoiceMonth(t); if (!acc[month]) acc[month] = { income: 0, expense: 0 }; acc[month][t.type] += Number(t.amount); return acc; }, {});
+        const sortedMonths = Object.keys(monthlyData).sort();
+        const incomeExpenseChartOptions = { series: [{ name: userSettings.incomeLabel, data: sortedMonths.map(m => monthlyData[m].income) }, { name: userSettings.expenseLabel, data: sortedMonths.map(m => monthlyData[m].expense) }], chart: { type: 'bar', height: 350 }, plotOptions: { bar: { horizontal: false } }, xaxis: { categories: sortedMonths.map(m => new Date(m + '-02T00:00:00Z').toLocaleString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'UTC' })) }, title: { text: `${userSettings.incomeLabel}s vs ${userSettings.expenseLabel}s` } };
+
+        reportWindow.document.write(`
+            <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório Financeiro - NExuS</title>
+            <script src="https://cdn.jsdelivr.net/npm/apexcharts"><\/script>
+            <style>body{font-family:sans-serif;margin:2rem}h1,h2{color:#333}.summary{display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:1rem;margin-bottom:2rem;text-align:center}.summary div{padding:1rem;border:1px solid #ddd;border-radius:8px}.charts{display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:2rem;margin-bottom:2rem}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background-color:#f2f2f2}@media print{body{-webkit-print-color-adjust:exact}button{display:none}}</style>
+            </head><body>
+            <div style="display:flex;justify-content:space-between;align-items:center"><h1>Relatório Financeiro - ${escapeHTML(filterText)}</h1><button onclick="window.print()">Imprimir / Salvar PDF</button></div><hr>
+            <h2>Resumo</h2>
+            <div class="summary">
+                <div><h3>${escapeHTML(userSettings.incomeLabel)} Total</h3><p style="color:green;font-size:1.5rem">${formatCurrency(income)}</p></div>
+                <div><h3>${escapeHTML(userSettings.expenseLabel)} Total</h3><p style="color:red;font-size:1.5rem">${formatCurrency(expense - saved)}</p></div>
+                <div><h3>Guardado no Período</h3><p style="color:#d946ef;font-size:1.5rem">${formatCurrency(saved)}</p></div>
+                <div><h3>${escapeHTML(userSettings.balanceLabel)} Final</h3><p style="font-size:1.5rem">${formatCurrency(balance)}</p></div>
+            </div>
+            <h2>Gráficos</h2><div class="charts"><div id="report-expense-chart"></div><div id="report-income-chart"></div></div>
+            <h2>Detalhes das Transações</h2>
+            <table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th>Valor</th></tr></thead><tbody>
+            ${filteredTransactions.map(t => `<tr><td>${formatDate(t.transaction_date)}</td><td>${escapeHTML(t.description)}</td><td>${escapeHTML(t.category)}</td><td>${escapeHTML(t.type === 'income' ? userSettings.incomeLabel : userSettings.expenseLabel)}</td><td style="text-align:right;color:${t.type === 'income' ? 'green' : 'red'}">${formatCurrency(t.amount)}</td></tr>`).join('')}
+            </tbody></table>
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    new ApexCharts(document.querySelector("#report-expense-chart"), ${JSON.stringify(expenseChartOptions)}).render();
+                    new ApexCharts(document.querySelector("#report-income-chart"), ${JSON.stringify(incomeExpenseChartOptions)}).render();
+                    setTimeout(() => window.print(), 1000);
+                });
+            <\/script>
+            </body></html>`);
+        reportWindow.document.close();
+    };
+
+    // --- INICIALIZAÇÃO E REALTIME ---
+    const setupRealtimeListener = () => {
+        if (isDemoMode || !supabase || realtimeChannel) return;
+        const handleDbChange = () => fetchAllData();
+        realtimeChannel = supabase.channel('public-db-changes')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, handleDbChange)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'goals' }, handleDbChange)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'user_settings' }, handleDbChange)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'credit_cards' }, handleDbChange)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'recurring_debts' }, handleDbChange)
+            .subscribe();
+    };
+    
+    const initializeDashboard = async (user) => {
+        currentUser = user;
+        showDashboard();
+        await fetchAllData();
+        setupRealtimeListener();
+    };
+    
+    // --- EVENT LISTENERS ---
+    const setupEventListeners = () => {
+        // Auth
+        document.getElementById('login-form').addEventListener('submit', (e) => { e.preventDefault(); handleLogin(e.target.email.value, e.target.password.value); });
+        document.getElementById('signup-form').addEventListener('submit', (e) => { e.preventDefault(); handleSignup(e.target['signup-email'].value, e.target['signup-password'].value); });
+        document.getElementById('enter-demo-btn').addEventListener('click', enterDemoMode);
+        document.getElementById('show-signup').addEventListener('click', (e) => { e.preventDefault(); showSignupPage(); });
+        document.getElementById('show-login').addEventListener('click', (e) => { e.preventDefault(); showLoginPage(); });
+        document.getElementById('logout-button').addEventListener('click', handleLogout);
+
+        // Demo Reset
+        document.getElementById('reset-demo-btn').addEventListener('click', async () => {
+            if (!isDemoMode) return;
+            if (confirm('Restaurar todos os dados fictícios iniciais da demonstração?')) {
+                const seed = generateDemoSeed();
+                saveDemoStore(seed);
+                await fetchAllData();
+                showToast('Dados de demonstração restaurados!');
+            }
+        });
+
+        // Main dashboard actions
+        document.getElementById('add-transaction-btn').addEventListener('click', () => openTransactionModal());
+        document.getElementById('add-goal-btn').addEventListener('click', () => openGoalModal());
+        document.getElementById('month-filter').addEventListener('change', applyFilter);
+        document.getElementById('export-csv-btn').addEventListener('click', exportTransactionsCSV);
+        document.getElementById('export-report-btn').addEventListener('click', generateHTMLReport);
+        document.getElementById('add-card-btn').addEventListener('click', () => openCardModal());
+        document.getElementById('add-recurring-btn').addEventListener('click', () => openRecurringDebtModal());
+        document.getElementById('fullscreen-btn').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        });
+        document.addEventListener('fullscreenchange', () => {
+            const isOpen = !!document.fullscreenElement;
+            document.getElementById('fullscreen-icon-open').classList.toggle('hidden', isOpen);
+            document.getElementById('fullscreen-icon-close').classList.toggle('hidden', !isOpen);
+        });
+        
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const tabName = e.currentTarget.dataset.tab;
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+                document.getElementById(`${tabName}-content`).classList.remove('hidden');
+                document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                e.currentTarget.classList.add('active');
+                document.getElementById('main-header').textContent = e.currentTarget.title;
+                if (tabName === 'reports') {
+                    renderReports();
+                } else if (tabName === 'dashboard') {
+                    renderCharts();
+                }
+            });
+        });
+
+        // Modal Generic Close
+        allModals.forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target.id === modal.id) {
+                    closeModal(modal.id);
+                }
+            });
+            modal.querySelector('[id^=cancel-]')?.addEventListener('click', () => closeModal(modal.id));
+        });
+
+        // Transaction Modal
+        document.getElementById('transaction-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = e.target['transaction-id'].value;
+            const card_id = e.target.type.value === 'expense' ? (e.target.card_id.value || null) : null;
+            const amount = parseFloat(e.target.amount.value);
+            if (isNaN(amount) || amount <= 0) {
+                showToast('Informe um valor válido maior que zero.', 'error');
+                return;
+            }
+            const data = {
+                type: e.target.type.value,
+                amount,
+                description: e.target.description.value.trim(),
+                category: e.target.category.value.trim(),
+                transaction_date: e.target.transaction_date.value,
+                card_id
+            };
+            const { error } = id ? await updateTransaction(id, data) : await addTransaction(data);
+            if (error) showToast("Erro ao salvar transação.", "error");
+            else {
+                showToast("Transação salva com sucesso!");
+                closeModal('transaction-modal');
+            }
+        });
+        document.getElementById('type').addEventListener('change', toggleCardSelectorVisibility);
+
+        // Goal Modal
+        document.getElementById('goal-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('goal-id').value;
+            const description = document.getElementById('goal-description').value.trim();
+            const target_amount = parseFloat(document.getElementById('goal-target-amount').value);
+            const current_amount = parseFloat(document.getElementById('goal-current-amount').value) || 0;
+            if (!description || isNaN(target_amount) || target_amount <= 0) {
+                showToast('Preencha o nome e um valor alvo válido.', 'error');
+                return;
+            }
+            const { error } = id
+                ? await updateGoal(id, { description, target_amount, current_amount })
+                : await addGoal({ description, target_amount, current_amount });
+            if (error) showToast('Erro ao salvar meta.', 'error');
+            else {
+                showToast(`Meta ${id ? 'atualizada' : 'criada'} com sucesso!`);
+                closeModal('goal-modal');
+            }
+        });
+
+        // Add Funds to Goal Modal
+        document.getElementById('add-funds-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const goalId = document.getElementById('add-funds-goal-id').value;
+            const amountToAdd = parseFloat(document.getElementById('funds-amount').value);
+            const goal = goals.find(g => g.id === goalId);
+            if (!goal || isNaN(amountToAdd) || amountToAdd <= 0) {
+                showToast('Informe um valor válido para adicionar.', 'error');
+                return;
+            }
+            const newAmount = Number(goal.current_amount || 0) + amountToAdd;
+            const { error } = await updateGoal(goalId, { current_amount: newAmount });
+            if (error) {
+                showToast('Erro ao atualizar saldo da meta.', 'error');
+                return;
+            }
+            await addTransaction({
+                type: 'expense',
+                amount: amountToAdd,
+                description: `Aporte: ${goal.description}`,
+                category: 'Metas',
+                transaction_date: new Date().toISOString().slice(0, 10),
+                card_id: null
+            });
+            document.getElementById('add-funds-form').reset();
+            showToast('Fundos adicionados à meta!');
+            closeModal('add-funds-modal');
+        });
+
+        // Card Modal
+        document.getElementById('card-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = e.target['card-id-input'].value;
+            const data = {
+                name: e.target['card-name'].value.trim(),
+                closing_day: parseInt(e.target['card-closing-day'].value, 10),
+                due_day: parseInt(e.target['card-due-day'].value, 10)
+            };
+            if (!data.name || !data.closing_day || !data.due_day) { showToast('Todos os campos são obrigatórios.', 'error'); return; }
+            const { error } = id ? await updateCard(id, data) : await addCard(data);
+            if (error) { showToast(`Erro ao salvar cartão: ${error.message}`, "error"); }
+            else { showToast(`Cartão ${id ? 'atualizado' : 'criado'} com sucesso!`); closeModal('card-modal'); }
+        });
+
+        // Recurring Debt Modal
+        document.getElementById('recurring-debt-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = e.target['recurring-debt-id'].value;
+            const data = {
+                description: e.target['recurring-description'].value.trim(),
+                amount: parseFloat(e.target['recurring-amount'].value),
+                category: e.target['recurring-category'].value.trim(),
+                due_day: parseInt(e.target['recurring-due-day'].value, 10),
+                card_id: e.target['recurring-card-id'].value || null,
+                duration_months: parseInt(e.target['recurring-duration'].value, 10) || 0
+            };
+            if (!data.description || !data.amount || !data.category || !data.due_day) { showToast('Preencha todos os campos obrigatórios.', 'error'); return; }
+            const { error } = id ? await updateRecurringDebt(id, data) : await addRecurringDebt(data);
+            if (error) { showToast(`Erro ao salvar dívida: ${error.message}`, "error"); }
+            else { showToast(`Dívida ${id ? 'atualizada' : 'criada'} com sucesso!`); closeModal('recurring-debt-modal'); }
+        });
+        
+        // Settings Form
+        document.getElementById('settings-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newSettings = {};
+            e.target.querySelectorAll('input').forEach(input => {
+                const key = input.id.replace('setting-', '');
+                newSettings[key] = input.value.trim() || input.placeholder;
+            });
+            const { error } = await saveSettings(newSettings);
+            if (error) showToast("Erro ao salvar configurações.", "error");
+            else showToast('Configurações salvas com sucesso!');
+        });
+        
+        // Dynamic listeners for tables/containers
+        document.getElementById('transactions-table-body').addEventListener('click', (e) => {
+            if (e.target.closest('.edit-btn')) openTransactionModal(e.target.closest('.edit-btn').dataset.id);
+            if (e.target.closest('.delete-btn')) if (confirm('Excluir esta transação?')) deleteTransaction(e.target.closest('.delete-btn').dataset.id).then(({error}) => { if (error) showToast('Erro ao excluir.', 'error'); else showToast('Transação excluída.'); });
+        });
+        document.getElementById('goals-container').addEventListener('click', (e) => {
+            if (e.target.closest('.edit-goal-btn')) {
+                openGoalModal(e.target.closest('.edit-goal-btn').dataset.id);
+            }
+            if (e.target.closest('.add-funds-btn')) {
+                document.getElementById('add-funds-goal-id').value = e.target.closest('.add-funds-btn').dataset.id;
+                document.getElementById('funds-amount').value = '';
+                openModal('add-funds-modal');
+            }
+            if (e.target.closest('.delete-goal-btn')) if (confirm('Excluir esta meta?')) deleteGoal(e.target.closest('.delete-goal-btn').dataset.id).then(({error}) => { if (error) showToast('Erro ao excluir meta.', 'error'); else showToast('Meta excluída.'); });
+        });
+        document.getElementById('cards-container').addEventListener('click', (e) => {
+            if (e.target.closest('.edit-card-btn')) openCardModal(e.target.closest('.edit-card-btn').dataset.id);
+            if (e.target.closest('.delete-card-btn')) if (confirm('Excluir este cartão?')) deleteCard(e.target.closest('.delete-card-btn').dataset.id).then(({error}) => { if (error) showToast('Erro ao excluir cartão.', 'error'); else showToast('Cartão excluído.'); });
+        });
+        document.getElementById('recurring-container').addEventListener('click', (e) => {
+            if (e.target.closest('.edit-recurring-btn')) openRecurringDebtModal(e.target.closest('.edit-recurring-btn').dataset.id);
+            if (e.target.closest('.delete-recurring-btn')) if (confirm('Excluir esta dívida?')) deleteRecurringDebt(e.target.closest('.delete-recurring-btn').dataset.id).then(({error}) => { if (error) showToast('Erro ao excluir dívida.', 'error'); else showToast('Dívida excluída.'); });
+        });
+    };
+
+    // --- CARREGAMENTO INICIAL ---
+    (async () => {
+        setupEventListeners();
+        if (isDemoMode) {
+            await enterDemoMode();
+            return;
+        }
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+            await initializeDashboard(session.user);
+        } else {
+            showLoginPage();
+        }
+    })();
+
+</script>
+
+</body>
+</html>
