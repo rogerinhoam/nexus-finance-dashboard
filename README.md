@@ -4,6 +4,10 @@ Painel financeiro pessoal com visual futurista em tema escuro (*glassmorphism* +
 
 🔗 **Demonstração online:** https://rogerinhoam.github.io/nexus-finance-dashboard/
 
+## 📸 Prévia
+
+![Prévia da interface](./docs/preview.png)
+
 ---
 
 ## ✨ Funcionalidades
